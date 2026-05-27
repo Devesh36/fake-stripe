@@ -26,7 +26,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.2",
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "ky": "^2.0.2"
   },
   "peerDependencies": {
     "typescript": "^5"

@@ -3,14 +3,10 @@ import type { CheckoutSession } from "../lib/index"
 import { getTestServer } from "./fixtures/get-test-server"
 
 test("creates a checkout session with json body", async () => {
-  const { server } = await getTestServer()
+  const { ky, server } = await getTestServer()
 
-  const response = await fetch(`${server.url}/v1/checkout/sessions`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
+  const response = await ky.post("v1/checkout/sessions", {
+    json: {
       mode: "payment",
       client_reference_id: "order_123",
       metadata: {
@@ -33,7 +29,7 @@ test("creates a checkout session with json body", async () => {
       },
       success_url: "https://tscircuit.com/orders/order_123/success",
       cancel_url: "https://tscircuit.com/packages/example",
-    }),
+    },
   })
 
   expect(response.status).toBe(200)
@@ -57,10 +53,10 @@ test("creates a checkout session with json body", async () => {
 })
 
 test("handles browser cors preflight requests", async () => {
-  const { server } = await getTestServer()
+  const { ky } = await getTestServer()
 
-  const response = await fetch(`${server.url}/v1/checkout/sessions`, {
-    method: "OPTIONS",
+  const response = await ky("v1/checkout/sessions", {
+    method: "options",
     headers: {
       origin: "https://example.com",
       "access-control-request-method": "POST",
@@ -77,17 +73,15 @@ test("handles browser cors preflight requests", async () => {
 })
 
 test("adds cors headers to checkout session responses", async () => {
-  const { server } = await getTestServer()
+  const { ky } = await getTestServer()
 
-  const response = await fetch(`${server.url}/v1/checkout/sessions`, {
-    method: "POST",
+  const response = await ky.post("v1/checkout/sessions", {
     headers: {
-      "content-type": "application/json",
       origin: "https://example.com",
     },
-    body: JSON.stringify({
+    json: {
       mode: "payment",
-    }),
+    },
   })
 
   expect(response.status).toBe(200)
@@ -95,7 +89,7 @@ test("adds cors headers to checkout session responses", async () => {
 })
 
 test("creates a checkout session with stripe-style form body", async () => {
-  const { server } = await getTestServer()
+  const { ky } = await getTestServer()
 
   const body = new URLSearchParams({
     mode: "payment",
@@ -110,8 +104,7 @@ test("creates a checkout session with stripe-style form body", async () => {
     cancel_url: "https://tscircuit.com/packages/example",
   })
 
-  const response = await fetch(`${server.url}/v1/checkout/sessions`, {
-    method: "POST",
+  const response = await ky.post("v1/checkout/sessions", {
     headers: {
       "content-type": "application/x-www-form-urlencoded",
     },
@@ -134,20 +127,16 @@ test("creates a checkout session with stripe-style form body", async () => {
 })
 
 test("retrieves a checkout session", async () => {
-  const { server } = await getTestServer()
+  const { ky, server } = await getTestServer()
 
-  const createResponse = await fetch(`${server.url}/v1/checkout/sessions`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
+  const createResponse = await ky.post("v1/checkout/sessions", {
+    json: {
       mode: "payment",
       client_reference_id: "order_456",
       metadata: {
         order_id: "order_456",
       },
-    }),
+    },
   })
   const createdSession = (await createResponse.json()) as CheckoutSession
 
@@ -167,8 +156,8 @@ test("retrieves a checkout session", async () => {
     },
   })
 
-  const retrieveResponse = await fetch(
-    `${server.url}/v1/checkout/sessions/${createdSession.id}`,
+  const retrieveResponse = await ky.get(
+    `v1/checkout/sessions/${createdSession.id}`,
   )
 
   expect(retrieveResponse.status).toBe(200)
@@ -191,14 +180,10 @@ test("retrieves a checkout session", async () => {
 })
 
 test("serves a hosted checkout page for a checkout session", async () => {
-  const { server } = await getTestServer()
+  const { ky } = await getTestServer()
 
-  const createResponse = await fetch(`${server.url}/v1/checkout/sessions`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
+  const createResponse = await ky.post("v1/checkout/sessions", {
+    json: {
       mode: "payment",
       client_reference_id: "order_page_123",
       line_items: [
@@ -216,11 +201,11 @@ test("serves a hosted checkout page for a checkout session", async () => {
       success_url:
         "https://tscircuit.com/orders/order_page_123/success?session_id={CHECKOUT_SESSION_ID}",
       cancel_url: "https://tscircuit.com/orders/order_page_123/cancel",
-    }),
+    },
   })
   const session = (await createResponse.json()) as CheckoutSession
 
-  const checkoutResponse = await fetch(session.url)
+  const checkoutResponse = await ky.get(`checkout/${session.id}`)
 
   expect(checkoutResponse.status).toBe(200)
   expect(checkoutResponse.headers.get("content-type")).toContain("text/html")
@@ -233,30 +218,22 @@ test("serves a hosted checkout page for a checkout session", async () => {
 })
 
 test("completes a hosted checkout session", async () => {
-  const { server } = await getTestServer()
+  const { ky } = await getTestServer()
 
-  const createResponse = await fetch(`${server.url}/v1/checkout/sessions`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
+  const createResponse = await ky.post("v1/checkout/sessions", {
+    json: {
       mode: "payment",
       client_reference_id: "order_complete_123",
       success_url:
         "https://tscircuit.com/orders/order_complete_123/success?session_id={CHECKOUT_SESSION_ID}",
-    }),
+    },
   })
   const session = (await createResponse.json()) as CheckoutSession
 
-  const completeResponse = await fetch(
-    `${server.url}/checkout/${session.id}/complete`,
+  const completeResponse = await ky.post(
+    `checkout/${session.id}/complete`,
     {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
+      json: {
         email: "customer@example.com",
         name: "Test Customer",
         line1: "123 Board St",
@@ -264,7 +241,7 @@ test("completes a hosted checkout session", async () => {
         state: "CA",
         postal_code: "94107",
         country: "US",
-      }),
+      },
     },
   )
 
@@ -280,8 +257,8 @@ test("completes a hosted checkout session", async () => {
   expect(completedSession.shipping_details?.name).toBe("Test Customer")
   expect(completedSession.shipping_details?.address.country).toBe("US")
 
-  const retrieveResponse = await fetch(
-    `${server.url}/v1/checkout/sessions/${session.id}`,
+  const retrieveResponse = await ky.get(
+    `v1/checkout/sessions/${session.id}`,
   )
   const retrievedSession = (await retrieveResponse.json()) as CheckoutSession
 
@@ -290,11 +267,9 @@ test("completes a hosted checkout session", async () => {
 })
 
 test("returns a stripe-style error for missing sessions", async () => {
-  const { server } = await getTestServer()
+  const { ky } = await getTestServer()
 
-  const response = await fetch(
-    `${server.url}/v1/checkout/sessions/cs_test_missing`,
-  )
+  const response = await ky.get("v1/checkout/sessions/cs_test_missing")
 
   expect(response.status).toBe(404)
 

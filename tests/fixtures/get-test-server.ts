@@ -1,23 +1,34 @@
 import { afterEach } from "bun:test"
+import ky from "ky"
 import { StripeServer, type StripeServerOptions } from "../../lib/index"
 
-export interface TestFixture {
-  url: string
-  server: StripeServer
+type TestApi = ReturnType<typeof ky.create>
+export type TestKy = TestApi
+export type TestServer = StripeServer
+export type TestServerContext = {
+  server: TestServer
+  ky: TestKy
 }
 
-export const getTestServer = async (
-  options: StripeServerOptions = {},
-): Promise<TestFixture> => {
-  const server = new StripeServer(options)
-  const url = await server.start()
+const testServers = new Set<TestServer>()
 
-  afterEach(async () => {
-    await server.stop()
-  })
+afterEach(async () => {
+  await Promise.all([...testServers].map((server) => server.stop()))
+  testServers.clear()
+})
+
+export async function getTestServer(
+  options: StripeServerOptions = {},
+): Promise<TestServerContext> {
+  const server = new StripeServer(options)
+  await server.start()
+  testServers.add(server)
 
   return {
-    url,
     server,
+    ky: ky.create({
+      prefix: server.url,
+      throwHttpErrors: false,
+    }),
   }
 }
