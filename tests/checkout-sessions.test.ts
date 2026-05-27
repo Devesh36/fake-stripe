@@ -1,16 +1,9 @@
-import { afterEach, expect, test } from "bun:test"
-import { StripeServer, type CheckoutSession } from "../lib/index"
-
-let server: StripeServer | undefined
-
-afterEach(async () => {
-  await server?.stop()
-  server = undefined
-})
+import { expect, test } from "bun:test"
+import type { CheckoutSession } from "../lib/index"
+import { getTestServer } from "./fixtures/get-test-server"
 
 test("creates a checkout session with json body", async () => {
-  server = new StripeServer()
-  await server.start()
+  const { server } = await getTestServer()
 
   const response = await fetch(`${server.url}/v1/checkout/sessions`, {
     method: "POST",
@@ -64,8 +57,7 @@ test("creates a checkout session with json body", async () => {
 })
 
 test("handles browser cors preflight requests", async () => {
-  server = new StripeServer()
-  await server.start()
+  const { server } = await getTestServer()
 
   const response = await fetch(`${server.url}/v1/checkout/sessions`, {
     method: "OPTIONS",
@@ -85,8 +77,7 @@ test("handles browser cors preflight requests", async () => {
 })
 
 test("adds cors headers to checkout session responses", async () => {
-  server = new StripeServer()
-  await server.start()
+  const { server } = await getTestServer()
 
   const response = await fetch(`${server.url}/v1/checkout/sessions`, {
     method: "POST",
@@ -104,8 +95,7 @@ test("adds cors headers to checkout session responses", async () => {
 })
 
 test("creates a checkout session with stripe-style form body", async () => {
-  server = new StripeServer()
-  await server.start()
+  const { server } = await getTestServer()
 
   const body = new URLSearchParams({
     mode: "payment",
@@ -144,8 +134,7 @@ test("creates a checkout session with stripe-style form body", async () => {
 })
 
 test("retrieves a checkout session", async () => {
-  server = new StripeServer()
-  await server.start()
+  const { server } = await getTestServer()
 
   const createResponse = await fetch(`${server.url}/v1/checkout/sessions`, {
     method: "POST",
@@ -202,8 +191,7 @@ test("retrieves a checkout session", async () => {
 })
 
 test("serves a hosted checkout page for a checkout session", async () => {
-  server = new StripeServer()
-  await server.start()
+  const { server } = await getTestServer()
 
   const createResponse = await fetch(`${server.url}/v1/checkout/sessions`, {
     method: "POST",
@@ -245,8 +233,7 @@ test("serves a hosted checkout page for a checkout session", async () => {
 })
 
 test("completes a hosted checkout session", async () => {
-  server = new StripeServer()
-  await server.start()
+  const { server } = await getTestServer()
 
   const createResponse = await fetch(`${server.url}/v1/checkout/sessions`, {
     method: "POST",
@@ -303,8 +290,7 @@ test("completes a hosted checkout session", async () => {
 })
 
 test("returns a stripe-style error for missing sessions", async () => {
-  server = new StripeServer()
-  await server.start()
+  const { server } = await getTestServer()
 
   const response = await fetch(
     `${server.url}/v1/checkout/sessions/cs_test_missing`,
